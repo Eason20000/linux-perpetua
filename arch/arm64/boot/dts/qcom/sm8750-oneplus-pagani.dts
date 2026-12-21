@@ -430,6 +430,10 @@
 	status = "disabled";
 };
 
+&gpi_dma1 {
+	status = "okay";
+};
+
 &qupv3_1 {
 	status = "okay";
 };
