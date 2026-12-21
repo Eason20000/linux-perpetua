@@ -197,10 +197,15 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
+		/*
+		 * Stock requests 3.1 V for the touch AVDD rail; this PMIC5
+		 * PLDO steps by 8 mV from 1.504 V, so 3.1 V maps to the
+		 * 3.104 V step.
+		 */
 		vreg_l16b_3p1: ldo16 {
 			regulator-name = "vreg_l16b_3p1";
-			regulator-min-microvolt = <3100000>;
-			regulator-max-microvolt = <3100000>;
+			regulator-min-microvolt = <3104000>;
+			regulator-max-microvolt = <3104000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
