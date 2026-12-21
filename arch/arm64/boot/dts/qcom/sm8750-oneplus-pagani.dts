@@ -11,6 +11,7 @@
 
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/linux-event-codes.h>
+#include <dt-bindings/interrupt-controller/irq.h>
 #include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
 #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 #include <dt-bindings/spmi/spmi.h>
@@ -364,6 +365,21 @@
 		drive-strength = <2>;
 		bias-pull-down;
 	};
+
+	ts_int_default: ts-int-default-state {
+		pins = "gpio162";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-disable;
+		input-enable;
+	};
+
+	ts_reset_default: ts-reset-default-state {
+		pins = "gpio161";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-disable;
+	};
 };
 
 &mdss {
@@ -412,6 +428,29 @@
 /* second DSI link unused on pagani */
 &mdss_dsi1_phy {
 	status = "disabled";
+};
+
+&qupv3_1 {
+	status = "okay";
+};
+
+&spi4 {
+	status = "okay";
+
+	touchscreen@0 {
+		compatible = "syna,s3910";
+		reg = <0>;
+		spi-max-frequency = <19000000>;
+
+		interrupts-extended = <&tlmm 162 IRQ_TYPE_LEVEL_LOW>;
+		reset-gpios = <&tlmm 161 GPIO_ACTIVE_LOW>;
+
+		vdd-supply = <&vreg_l4b_1p8>;
+		avdd-supply = <&vreg_l16b_3p1>;
+
+		pinctrl-names = "default";
+		pinctrl-0 = <&ts_int_default>, <&ts_reset_default>;
+	};
 };
 
 &ufs_mem_phy {
