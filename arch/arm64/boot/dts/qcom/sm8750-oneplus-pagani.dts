@@ -376,6 +376,13 @@
 	dr_mode = "peripheral";
 	/delete-property/ usb-role-switch;
 
+	/*
+	 * This board only uses the HS PHY; the USB3 QMP PHY is disabled, so
+	 * its pipe clock is not running. Select UTMI as the gadget pipe clock
+	 * so DWC3 does not depend on the disabled USB3 pipe clock.
+	 */
+	qcom,select-utmi-as-pipe-clk;
+
 	phys = <&usb_hsphy>;
 	phy-names = "usb2-phy";
 	maximum-speed = "high-speed";
