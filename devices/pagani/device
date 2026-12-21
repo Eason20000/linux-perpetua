@@ -1,0 +1,5 @@
+# OnePlus 13T (PKX110 / OP60F5L1)
+name='OnePlus 13T'
+vendor=qcom
+soc=sm8750
+boot=android-gki
