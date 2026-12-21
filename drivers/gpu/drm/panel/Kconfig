@@ -836,6 +836,18 @@ config DRM_PANEL_ONEPLUS_INFINITI_AA601
 	  P-7-A0020 1272x2772 AMOLED DSI command mode panel with Display
 	  Stream Compression, found in the OnePlus 15.
 
+config DRM_PANEL_ONEPLUS_PAGANI
+	tristate "OnePlus 13T (pagani) AA594 DSC command-mode panel"
+	depends on OF
+	depends on DRM_MIPI_DSI
+	depends on BACKLIGHT_CLASS_DEVICE
+	select DRM_DISPLAY_DSC_HELPER
+	select DRM_DISPLAY_HELPER
+	help
+	  Say Y here to enable support for the AA594-P-7-A0020 DSC command
+	  mode AMOLED panel (1216x2640) on the OnePlus 13T (pagani,
+	  SM8750). Generated from the downstream MDSS DSI device tree.
+
 config DRM_PANEL_ORISETECH_OTA5601A
         tristate "Orise Technology ota5601a RGB/SPI panel"
         depends on SPI
