@@ -623,6 +623,25 @@
 	status = "okay";
 };
 
+&pmih0108 {
+	pmih0108_haptics: haptics@f000 {
+		compatible = "qcom,pmih0108-haptics", "qcom,spmi-haptics";
+		reg = <0xf000>, <0xf100>;
+		reg-names = "cfg", "ptn";
+		interrupts = <0x7 0xf0 0x1 IRQ_TYPE_EDGE_RISING>;
+		interrupt-names = "fifo-empty";
+
+		/*
+		 * Stock: qcom,vmax-mv = 1260, qcom,lra-period-us = 5882.
+		 * Binding steps are 50 mV and 5 us; the driver divides by
+		 * those steps, so 1250 mV and 5880 us program the same
+		 * VMAX (25) and TLRA (1176) register values.
+		 */
+		qcom,vmax-microvolt = <1250000>;
+		qcom,lra-period-us = <5880>;
+	};
+};
+
 &pmih0108_eusb2_repeater {
 	vdd18-supply = <&vreg_l15b_1p8>;
 	vdd3-supply = <&vreg_l5b_3p1>;
