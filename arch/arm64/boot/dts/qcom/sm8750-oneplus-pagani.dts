@@ -548,6 +548,20 @@
 	status = "okay";
 };
 
+&i2c_master_hub_0 {
+	status = "okay";
+};
+
+&i2c_hub_1 {
+	clock-frequency = <100000>;
+	status = "okay";
+
+	fuel_gauge: fuel-gauge@55 {
+		compatible = "ti,bq27541";
+		reg = <0x55>;
+	};
+};
+
 &qupv3_1 {
 	status = "okay";
 };
