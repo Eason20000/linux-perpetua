@@ -508,7 +508,7 @@
 	vdda-supply = <&vreg_l3g_1p2>;
 	status = "okay";
 
-	panel@0 {
+	display_panel: panel@0 {
 		compatible = "panel,aa594-p-7-a0020-dsc";
 		reg = <0>;
 
@@ -579,6 +579,8 @@
 
 		vdd-supply = <&vreg_l4b_1p8>;
 		avdd-supply = <&vreg_l16b_3p1>;
+
+		panel = <&display_panel>;
 
 		pinctrl-names = "default";
 		pinctrl-0 = <&ts_int_default>, <&ts_reset_default>;
