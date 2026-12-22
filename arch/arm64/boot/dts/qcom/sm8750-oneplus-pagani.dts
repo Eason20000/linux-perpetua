@@ -129,7 +129,9 @@
 		compatible = "qcom,wcn7860-pmu";
 
 		pinctrl-names = "default";
-		pinctrl-0 = <&wlan_en>, <&bt_default>;
+		pinctrl-0 = <&wlan_en>, <&bt_default>,
+			    <&wcn_sw_ctrl_state>, <&wcn_sw_state>,
+			    <&wcn_host_sol_state>;
 
 		wlan-enable-gpios = <&tlmm 16 GPIO_ACTIVE_HIGH>;
 		bt-enable-gpios = <&pm8550ve_f_gpios 3 GPIO_ACTIVE_HIGH>;
@@ -473,6 +475,23 @@
 		pins = "gpio16";
 		function = "gpio";
 		drive-strength = <8>;
+		bias-pull-down;
+	};
+
+	wcn_sw_ctrl_state: wcn-sw-ctrl-state {
+		pins = "gpio18";
+		function = "wcn_sw_ctrl";
+	};
+
+	wcn_sw_state: wcn-sw-state {
+		pins = "gpio19";
+		function = "wcn_sw";
+	};
+
+	wcn_host_sol_state: wcn-host-sol-state {
+		pins = "gpio202";
+		function = "gpio";
+		drive-strength = <4>;
 		bias-pull-down;
 	};
 };
