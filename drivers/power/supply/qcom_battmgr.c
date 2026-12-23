@@ -533,6 +533,8 @@ struct qcom_battmgr {
 	bool detached;
 
 	enum qcom_battmgr_variant variant;
+	/* Report firmware state without changing the charger configuration. */
+	bool read_only;
 
 	struct power_supply *ac_psy;
 	struct power_supply *bat_psy;
@@ -700,6 +702,17 @@ static int qcom_battmgr_request(struct qcom_battmgr *battmgr, void *data, size_t
 	guard(mutex)(&battmgr->send_lock);
 	if (battmgr->detached)
 		return -ENODEV;
+
+	if (battmgr->read_only &&
+	    (opcode == BATTMGR_BAT_PROPERTY_SET ||
+	     opcode == BATTMGR_USB_PROPERTY_SET ||
+	     opcode == BATTMGR_WLS_PROPERTY_SET ||
+	     opcode == BATTMGR_OPLUS_PROPERTY_SET)) {
+		dev_dbg_ratelimited(battmgr->dev,
+				    "read-only: suppress firmware SET opcode %#x\n",
+				    opcode);
+		return 0;
+	}
 
 	spin_lock_irqsave(&battmgr->rx_lock, flags);
 	reinit_completion(&battmgr->ack);
@@ -5215,6 +5228,10 @@ static int qcom_battmgr_probe(struct auxiliary_device *adev,
 		battmgr->variant = (unsigned long)match->data;
 	else
 		battmgr->variant = QCOM_BATTMGR_SM8350;
+
+	battmgr->read_only = device_property_read_bool(dev, "oneplus,read-only");
+	if (battmgr->read_only)
+		dev_info(battmgr->dev, "read-only mode: firmware property writes suppressed\n");
 
 	/* No end threshold: the firmware ends the charge. */
 	battmgr->oplus.end_threshold = 100;
