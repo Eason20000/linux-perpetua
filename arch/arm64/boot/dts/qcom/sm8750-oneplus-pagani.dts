@@ -36,7 +36,7 @@
 		#size-cells = <2>;
 		ranges;
 
-		bootargs = "rdinit=/init console=tty0 panic=0 loglevel=7 log_buf_len=2M bootconfig";
+		bootargs = "rdinit=/init console=tty0 panic=0 loglevel=7 log_buf_len=2M bootconfig mem_sleep_default=s2idle";
 
 		/*
 		 * The bootloader picks one of the pagani overlays of dtbo on
@@ -214,6 +214,15 @@
 			no-map;
 		};
 	};
+};
+
+/*
+ * Firmware's PSCI OSI system deep idle state (domain_ss3) does not wake from
+ * the PMIC RTC alarm or power key on pagani; keep system_pd always-on and use
+ * s2idle (as stock does), while retaining CPU/cluster retention states.
+ */
+&system_pd {
+	/delete-property/ domain-idle-states;
 };
 
 &apps_rsc {
