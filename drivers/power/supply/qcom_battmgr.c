@@ -2887,6 +2887,9 @@ static void qcom_battmgr_notification(struct qcom_battmgr *battmgr,
 	size_t payload_len = len - sizeof(struct pmic_glink_hdr);
 	unsigned int notification;
 
+	if (battmgr->read_only)
+		return;
+
 	if (payload_len != sizeof(msg->notification)) {
 		dev_warn(battmgr->dev, "ignoring notification with invalid length\n");
 		return;
@@ -3961,6 +3964,17 @@ static void qcom_battmgr_enable_worker(struct work_struct *work)
 	};
 	int ret;
 
+	/*
+	 * Read-only mode only serves on-demand property reads.  Skip the
+	 * notification subscription and every host charging-policy work: the
+	 * periodic poll would otherwise keep sending firmware requests while
+	 * the system is suspended.
+	 */
+	if (battmgr->read_only) {
+		qcom_battmgr_supplies_changed(battmgr);
+		return;
+	}
+
 	mutex_lock(&battmgr->lock);
 	ret = qcom_battmgr_request(battmgr, &req, sizeof(req));
 	if (ret)
@@ -4890,6 +4904,10 @@ static void qcom_battmgr_oplus_poll_worker(struct work_struct *work)
 
 	/* The enable worker starts polling again when the service is back. */
 	if (!battmgr->service_up)
+		return;
+
+	/* Read-only mode has no host charging policy to follow. */
+	if (battmgr->read_only)
 		return;
 
 	wls = qcom_battmgr_oplus_wls_online(battmgr);
