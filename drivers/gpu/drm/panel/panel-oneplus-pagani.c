@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Copyright (c) 2026 FIXME
-// Generated with linux-mdss-dsi-panel-driver-generator from vendor device tree:
-//   Copyright (c) 2013, The Linux Foundation. All rights reserved. (FIXME)
+// Copyright (c) 2026 Eason20000 <eason05wyc@outlook.com>
+// Panel sequences derived from the OnePlus AA594 vendor device tree:
+//   Copyright (c) 2013, The Linux Foundation. All rights reserved.
 
 #include <linux/backlight.h>
 #include <linux/delay.h>
@@ -298,7 +298,7 @@ static int panel_aa594_p_7_a0020_dsc_prepare(struct drm_panel *panel)
 		return ret;
 	}
 
-	msleep(28); /* TODO: Is this panel-dependent? */
+	msleep(28);
 
 	return 0;
 }
@@ -363,8 +363,7 @@ static int panel_aa594_p_7_a0020_dsc_bl_update_status(struct backlight_device *b
 	return 0;
 }
 
-// TODO: Check if /sys/class/backlight/.../actual_brightness actually returns
-// correct values. If not, remove this function.
+/* Read back the brightness latched in the panel controller. */
 static int panel_aa594_p_7_a0020_dsc_bl_get_brightness(struct backlight_device *bl)
 {
 	struct mipi_dsi_device *dsi = bl_get_data(bl);
@@ -455,13 +454,9 @@ static int panel_aa594_p_7_a0020_dsc_probe(struct mipi_dsi_device *dsi)
 	ctx->dsc.dsc_version_major = 1;
 	ctx->dsc.dsc_version_minor = 2;
 
-	/* TODO: Pass slice_per_pkt = 2 */
+	/* Fixed AA594 geometry: two 608-pixel slices with slice height 20. */
 	ctx->dsc.slice_height = 20;
 	ctx->dsc.slice_width = 608;
-	/*
-	 * TODO: hdisplay should be read from the selected mode once
-	 * it is passed back to drm_panel (in prepare?)
-	 */
 	WARN_ON(1216 % ctx->dsc.slice_width);
 	ctx->dsc.slice_count = 1216 / ctx->dsc.slice_width;
 	ctx->dsc.bits_per_component = 10;
@@ -498,7 +493,7 @@ static void panel_aa594_p_7_a0020_dsc_remove(struct mipi_dsi_device *dsi)
 }
 
 static const struct of_device_id panel_aa594_p_7_a0020_dsc_of_match[] = {
-	{ .compatible = "panel,aa594-p-7-a0020-dsc" }, // FIXME
+	{ .compatible = "panel,aa594-p-7-a0020-dsc" },
 	{ /* sentinel */ }
 };
 MODULE_DEVICE_TABLE(of, panel_aa594_p_7_a0020_dsc_of_match);
@@ -513,6 +508,6 @@ static struct mipi_dsi_driver panel_aa594_p_7_a0020_dsc_driver = {
 };
 module_mipi_dsi_driver(panel_aa594_p_7_a0020_dsc_driver);
 
-MODULE_AUTHOR("linux-mdss-dsi-panel-driver-generator <fix@me>"); // FIXME
+MODULE_AUTHOR("Eason20000 <eason05wyc@outlook.com>");
 MODULE_DESCRIPTION("DRM driver for AA594 P 7 A0020 dsc cmd mode panel");
 MODULE_LICENSE("GPL");

@@ -2,9 +2,8 @@
 /*
  * OnePlus 13T (pagani, PKX110 / project 24821)
  *
- * Minimal first-boot device tree: clocks, PMIC rails, UFS, USB HS gadget,
- * keys and the bootloader splash framebuffer. Display panel, touch, WCN7860
- * and other peripherals are added in later commits.
+ * Mainline device tree for the OnePlus 13T: clocks, PMIC rails, UFS, USB HS
+ * gadget, display/touch, WCN7860 WiFi, thermal/ADSP, keys and GPU.
  */
 
 /dts-v1/;
