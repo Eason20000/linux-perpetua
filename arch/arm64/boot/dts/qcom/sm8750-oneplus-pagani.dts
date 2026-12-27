@@ -842,6 +842,18 @@
 	status = "disabled";
 };
 
+&gpu {
+	status = "okay";
+};
+
+/*
+ * The ZAP shader is signed for OnePlus; the stock vendor partition keeps it
+ * as gen80000_zap.mbn.
+ */
+&gpu_zap_shader {
+	firmware-name = "qcom/sm8750/oneplus/pagani/gen80000_zap.mbn";
+};
+
 &gpi_dma1 {
 	status = "okay";
 };
