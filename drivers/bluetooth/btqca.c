@@ -274,6 +274,13 @@ static bool qca_filename_has_extension(const char *filename)
 	return !strchr(suffix, '/');
 }
 
+static bool qca_filename_is_elf(const char *filename)
+{
+	const char *suffix = strrchr(filename, '.');
+
+	return suffix && !strcmp(suffix, ".mbn");
+}
+
 static bool qca_get_alt_nvm_file(char *filename, size_t max_size)
 {
 	char fwname[64];
@@ -814,6 +821,8 @@ int qca_uart_setup(struct hci_dev *hdev, uint8_t baudrate,
 	/* Download rampatch file */
 	config.type = TLV_TYPE_PATCH;
 	if (rampatch_name) {
+		if (qca_filename_is_elf(rampatch_name))
+			config.type = ELF_TYPE_PATCH;
 		snprintf(config.fwname, sizeof(config.fwname), "qca/%s", rampatch_name);
 	} else {
 		switch (soc_type) {
