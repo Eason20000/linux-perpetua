@@ -77,6 +77,16 @@
 		};
 	};
 
+	/*
+	 * Bootloader SMEM project record (project/PCB/RF).  rmtfs uses it for
+	 * the board block newer OnePlus modems read after their static NV
+	 * backup; the separate modem feature-map item is not enabled until
+	 * hardware testing shows whether pagani's modem needs it.
+	 */
+	project-info {
+		compatible = "oneplus,project-info";
+	};
+
 	pmic_glink: pmic-glink {
 		compatible = "oneplus,sm8750-pmic-glink",
 			     "qcom,sm8750-pmic-glink",
