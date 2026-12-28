@@ -3,7 +3,7 @@
  * OnePlus 13T (pagani, PKX110 / project 24821)
  *
  * Mainline device tree for the OnePlus 13T: clocks, PMIC rails, UFS, USB HS
- * gadget, display/touch, WCN7860 WiFi, thermal/ADSP, keys and GPU.
+ * gadget, display/touch, WCN7860 WiFi/Bluetooth, thermal/ADSP, keys and GPU.
  */
 
 /dts-v1/;
@@ -1019,6 +1019,20 @@
 		drive-strength = <4>;
 		bias-pull-down;
 	};
+
+	/*
+	 * Stock qupv3_se14_rx_wake: while the Bluetooth UART sleeps, RX
+	 * (gpio27) is a GPIO so its falling edge can wake the host and the
+	 * PDC does not latch edges received while the port ran. The pull-up
+	 * follows the upstream Bluetooth UART sleep states so a floating
+	 * line does not wake the system.
+	 */
+	qup_uart14_sleep: qup-uart14-sleep-state {
+		pins = "gpio27";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
 };
 
 &mdss {
@@ -1083,6 +1097,48 @@
 
 &gpi_dma1 {
 	status = "okay";
+};
+
+/*
+ * WCN7860 Bluetooth on QUP2 SE6 (UART14). Stock enables qupv3_se14_4uart
+ * with four-wire flow control and drives BT_EN from pm8550ve_f GPIO3 via
+ * the wcn7860-pmu power sequencer. The stock pagani bluetooth partition
+ * carries the Brahma (brh*) firmware set, not the generic gng* names.
+ */
+&qupv3_2 {
+	status = "okay";
+};
+
+&uart14 {
+	/delete-property/ interrupts;
+	interrupts-extended = <&intc GIC_SPI 461 IRQ_TYPE_LEVEL_HIGH>,
+			      <&tlmm 27 IRQ_TYPE_EDGE_FALLING>;
+
+	pinctrl-0 = <&qup_uart14_default>, <&qup_uart14_cts_rts>;
+	pinctrl-1 = <&qup_uart14_sleep>;
+	pinctrl-names = "default", "sleep";
+
+	status = "okay";
+
+	bluetooth {
+		compatible = "qcom,wcn7860-bt";
+
+		/*
+		 * From the stock bluetooth_a/b image/: NVM first, then the
+		 * ELF rampatch; btqca prefixes both with qca/.
+		 */
+		firmware-name = "brhbtnv20.bin", "brhbtfw20.mbn";
+
+		vddrfacmn-supply = <&vreg_pmu_rfa_cmn>;
+		vddaon-supply = <&vreg_pmu_aon_0p59>;
+		vddwlcx-supply = <&vreg_pmu_wlcx_0p8>;
+		vddwlmx-supply = <&vreg_pmu_wlmx_0p85>;
+		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
+		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
+		vddrfa1p8-supply = <&vreg_pmu_rfa_1p8>;
+
+		max-speed = <3200000>;
+	};
 };
 
 &i2c_master_hub_0 {
