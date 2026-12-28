@@ -484,8 +484,14 @@
 	 */
 	thermal-zones {
 		xo-thermal {
+			/*
+			 * Stock sys-therm-0 polls passive cooling every 5 s. Keep
+			 * polling-delay >= polling-delay-passive: thermal core rejects a
+			 * zone with passive_delay > polling_delay (thermal_core.c:1450),
+			 * which made xo-thermal fail probe with -EINVAL before.
+			 */
 			polling-delay-passive = <5000>;
-			polling-delay = <2000>;
+			polling-delay = <5000>;
 			thermal-sensors = <&xo_temp>;
 
 			trips {
