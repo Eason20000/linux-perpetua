@@ -449,15 +449,221 @@
 
 
 / {
+	/*
+	 * Thermal trips and cooling are derived from the pagani stock 2.400
+	 * DTBO/ODM configuration and the pagani stock thermal-engine policy
+	 * preserved by LineageOS/TheMuppets (PKX110_16.0.10.500; the stock
+	 * 2.400 vendor thermal-engine.conf is an empty placeholder), not from
+	 * other SM8750 devices:
+	 *
+	 * - sys-therm-0 (PMK8550 XO, channel 0x44): stock trip-config0 88 C /
+	 *   8 C hysteresis, trip-config1 90 C / 10 C hysteresis and a 100 C
+	 *   shutdown trip (stock dtbo-fdt0.dts, fragment@16/18).  Stock uses
+	 *   qcom APC/CDSP/GPU cooling devices and hotplug; mainline maps this
+	 *   to the generic cpufreq/GPU cooling devices available on pagani
+	 *   (CDSP is not enabled).
+	 * - shell_back/shell_frame/shell_front (virtual oplus,shell-temp):
+	 *   the reference vendor/etc/thermal-engine.conf monitors 35..53 C
+	 *   with 1 s sampling and caps CPU cluster0/cluster1/GPU.  Mainline
+	 *   has no oplus shell-temp driver, so skin_therm (PMK8550 channel
+	 *   0x144, stock sys-therm-2) is used as the closest on-board proxy.
+	 * - CPU cooling states count down the 16-entry frequency tables in
+	 *   stock odm/etc/power_profile/power_profile.xml (cluster0 cpu0-5,
+	 *   cluster1 cpu6-7); state = 15 - ascending table index.
+	 * - GPU cooling states follow the mainline sm8750 Adreno OPP table.
+	 *   The stock live-pagani GPU bins select 11/13/14/14/14/15 OPPs by
+	 *   fuse; state values below assume the 15-OPP (1200 MHz) bin and are
+	 *   capped at state 10 so every map binds on slower bins too.  This
+	 *   mapping must be checked against cooling_device max_state/cur_state
+	 *   on pagani hardware.
+	 * - Battery shutdown trips: stock oplus-chg-24821.dtsi has
+	 *   poweroff_high_batt_temp = <720> (72 C) and
+	 *   poweroff_emergency_batt_temp = <770> (77 C) on the battery NTCs.
+	 * - Skin shutdown: project 24821 sys_high_temp_protect has
+	 *   HighTemperatureProtectShutDown = 700 (70 C).
+	 */
 	thermal-zones {
 		xo-thermal {
+			polling-delay-passive = <5000>;
 			polling-delay = <2000>;
 			thermal-sensors = <&xo_temp>;
+
+			trips {
+				xo_trip_88: trip-88 {
+					temperature = <88000>;
+					hysteresis = <8000>;
+					type = "passive";
+				};
+
+				xo_trip_90: trip-90 {
+					temperature = <90000>;
+					hysteresis = <10000>;
+					type = "passive";
+				};
+
+				xo_critical: trip-100 {
+					temperature = <100000>;
+					hysteresis = <0>;
+					type = "critical";
+				};
+			};
+
+			cooling-maps {
+				xo_map_88: map-88 {
+					trip = <&xo_trip_88>;
+					cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
+							 <&cpu6 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
+							 <&gpu 5 THERMAL_NO_LIMIT>;
+				};
+
+				xo_map_90: map-90 {
+					trip = <&xo_trip_90>;
+					cooling-device = <&cpu0 15 15>,
+							 <&cpu6 15 15>;
+				};
+			};
 		};
 
 		skin-thermal {
-			polling-delay = <2000>;
+			polling-delay-passive = <1000>;
+			polling-delay = <1000>;
 			thermal-sensors = <&skin_temp>;
+
+			trips {
+				skin_trip_35: trip-35 {
+					temperature = <35000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				skin_trip_37: trip-37 {
+					temperature = <37000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				skin_trip_40: trip-40 {
+					temperature = <40000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				skin_trip_41: trip-41 {
+					temperature = <41000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				skin_trip_43: trip-43 {
+					temperature = <43000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				skin_trip_45: trip-45 {
+					temperature = <45000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				skin_trip_47: trip-47 {
+					temperature = <47000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				skin_trip_49: trip-49 {
+					temperature = <49000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				skin_trip_51: trip-51 {
+					temperature = <51000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				skin_trip_53: trip-53 {
+					temperature = <53000>;
+					hysteresis = <2000>;
+					type = "passive";
+				};
+
+				skin_critical: trip-70 {
+					temperature = <70000>;
+					hysteresis = <0>;
+					type = "critical";
+				};
+			};
+
+			cooling-maps {
+				skin_map_35: map-35 {
+					trip = <&skin_trip_35>;
+					cooling-device = <&cpu0 4 4>,
+							 <&cpu6 9 9>;
+				};
+
+				skin_map_37: map-37 {
+					trip = <&skin_trip_37>;
+					cooling-device = <&cpu0 5 5>,
+							 <&cpu6 12 12>;
+				};
+
+				skin_map_40: map-40 {
+					trip = <&skin_trip_40>;
+					cooling-device = <&cpu0 6 6>,
+							 <&cpu6 12 12>;
+				};
+
+				skin_map_41: map-41 {
+					trip = <&skin_trip_41>;
+					cooling-device = <&cpu0 7 7>,
+							 <&cpu6 12 12>;
+				};
+
+				skin_map_43: map-43 {
+					trip = <&skin_trip_43>;
+					cooling-device = <&cpu0 8 8>,
+							 <&cpu6 12 12>,
+							 <&gpu 5 5>;
+				};
+
+				skin_map_45: map-45 {
+					trip = <&skin_trip_45>;
+					cooling-device = <&cpu0 9 9>,
+							 <&cpu6 13 13>,
+							 <&gpu 6 6>;
+				};
+
+				skin_map_47: map-47 {
+					trip = <&skin_trip_47>;
+					cooling-device = <&cpu0 10 10>,
+							 <&cpu6 13 13>,
+							 <&gpu 7 7>;
+				};
+
+				skin_map_49: map-49 {
+					trip = <&skin_trip_49>;
+					cooling-device = <&cpu0 10 10>,
+							 <&cpu6 14 14>,
+							 <&gpu 8 8>;
+				};
+
+				skin_map_51: map-51 {
+					trip = <&skin_trip_51>;
+					cooling-device = <&cpu0 12 12>,
+							 <&cpu6 14 14>,
+							 <&gpu 9 9>;
+				};
+
+				skin_map_53: map-53 {
+					trip = <&skin_trip_53>;
+					cooling-device = <&cpu0 12 12>,
+							 <&cpu6 14 14>,
+							 <&gpu 10 10>;
+				};
+			};
 		};
 
 		cam-flash-thermal {
@@ -488,6 +694,14 @@
 		batt-conn-thermal {
 			polling-delay = <2000>;
 			thermal-sensors = <&batt_conn_temp>;
+
+			trips {
+				batt_conn_critical: trip-72 {
+					temperature = <72000>;
+					hysteresis = <0>;
+					type = "critical";
+				};
+			};
 		};
 
 		usb-conn-thermal {
@@ -503,6 +717,14 @@
 		sub-batt-conn {
 			polling-delay = <2000>;
 			thermal-sensors = <&sub_batt_conn_temp>;
+
+			trips {
+				sub_batt_conn_critical: trip-77 {
+					temperature = <77000>;
+					hysteresis = <0>;
+					type = "critical";
+				};
+			};
 		};
 
 		subboard-thermal {
