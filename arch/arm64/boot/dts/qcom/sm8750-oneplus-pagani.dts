@@ -8,6 +8,7 @@
 
 /dts-v1/;
 
+#include <dt-bindings/firmware/qcom,scm.h>
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/linux-event-codes.h>
 #include <dt-bindings/interrupt-controller/irq.h>
@@ -224,6 +225,21 @@
 			pmsg-size = <0x200000>;
 			no-map;
 		};
+
+		/*
+		 * Stock reserves a 4 MiB rmtfs sharedmem (client-id 1); its
+		 * device tree carries no fixed address.  Place the mainline
+		 * carveout in the unused System RAM gap just below
+		 * tz_merged_mem (0xd8000000), as reference dodge does.
+		 */
+		rmtfs_mem: rmtfs@d7c00000 {
+			compatible = "qcom,rmtfs-mem";
+			reg = <0x0 0xd7c00000 0x0 0x400000>;
+			no-map;
+
+			qcom,client-id = <1>;
+			qcom,vmid = <QCOM_SCM_VMID_MSS_MSA>;
+		};
 	};
 };
 
@@ -244,6 +260,23 @@
 &remoteproc_adsp {
 	firmware-name = "qcom/sm8750/oneplus/pagani/adsp.mdt",
 			"qcom/sm8750/oneplus/pagani/adsp_dtb.mdt";
+
+	status = "okay";
+};
+
+/*
+ * The modem stays offline until user space starts the MPSS remoteproc
+ * (auto_boot is false), after rmtfs and tqftpserv are serving.
+ */
+&remoteproc_mpss {
+	firmware-name = "qcom/sm8750/oneplus/pagani/modem.mdt",
+			"qcom/sm8750/oneplus/pagani/modem_dtb.mdt";
+
+	status = "okay";
+};
+
+&ipa {
+	firmware-name = "qcom/sm8750/oneplus/pagani/ipa_fws.mdt";
 
 	status = "okay";
 };
