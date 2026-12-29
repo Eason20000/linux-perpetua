@@ -392,6 +392,10 @@ panel_aa594_p_7_a0020_dsc_create_backlight(struct mipi_dsi_device *dsi)
 	struct device *dev = &dsi->dev;
 	const struct backlight_properties props = {
 		.type = BACKLIGHT_RAW,
+		/* The panel's DCS brightness register is already perceptual
+		 * (non-linear), so report the scale to userspace instead of having
+		 * compositors apply another logarithmic curve on top. */
+		.scale = BACKLIGHT_SCALE_NON_LINEAR,
 		/* stock values from dsi-panel-AA594-...-dsc-cmd-evt.dtsi:
 		 * default-level 1433, max 4094 (bl-min 1) */
 		.brightness = 1433,
