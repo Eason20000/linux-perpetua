@@ -1172,6 +1172,14 @@
 		 */
 		firmware-name = "brhbtnv20.bin", "brhbtfw20.mbn";
 
+		/*
+		 * The stock brhbtnv20.bin NVM BD_ADDR tag carries the same
+		 * default address the controller reports (78:55:00:01:5a:ad),
+		 * so btqca marks it as needing the board address from DT.  Use
+		 * the calibrated NVM address in bdaddr_t byte order.
+		 */
+		local-bd-address = [ ad 5a 01 00 55 78 ];
+
 		vddrfacmn-supply = <&vreg_pmu_rfa_cmn>;
 		vddaon-supply = <&vreg_pmu_aon_0p59>;
 		vddwlcx-supply = <&vreg_pmu_wlcx_0p8>;
