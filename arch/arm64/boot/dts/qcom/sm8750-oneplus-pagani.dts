@@ -1748,7 +1748,8 @@
 
 		port {
 			imx906_ep: endpoint {
-				data-lanes = <1 2 3 4>;
+				bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
+				data-lanes = <1 2 3>;
 				link-frequencies = /bits/ 64 <1020000000>;
 				remote-endpoint = <&csiphy1_in_ep>;
 			};
@@ -1765,9 +1766,8 @@
 
 &csiphy1_in_port {
 	csiphy1_in_ep: endpoint {
-		bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
-		clock-lanes = <0>;
-		data-lanes = <1 2 3 4>;
+		bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
+		data-lanes = <1 2 3>;
 		remote-endpoint = <&imx906_ep>;
 	};
 };
@@ -1784,7 +1784,8 @@
 
 &camss_csiphy1_in_port {
 	camss_csiphy1_inep: endpoint {
-		data-lanes = <1 2 3 4>;
+		bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
+		data-lanes = <1 2 3>;
 		remote-endpoint = <&csiphy1_out_ep>;
 	};
 };
