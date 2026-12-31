@@ -1722,12 +1722,18 @@ static int imx906_enable_streams(struct v4l2_subdev *sd,
 		goto err_pm;
 
 	{
-		u64 val = 0;
+		u64 val = 0, v112 = 0, v114 = 0;
 
 		ret = cci_read(imx906->regmap, IMX906_REG_MODE_SELECT, &val, NULL);
 		dev_info(dev, "pagani-dbg streaming on: %ux%u link_freq_idx=%u xclk=%lu readback=0x%llx ret=%d\n",
 			 mode->width, mode->height, mode->link_freq_index,
 			 clk_get_rate(imx906->xclk), val, ret);
+		if (ret)
+			goto err_pm;
+		ret = cci_read(imx906->regmap, CCI_REG8(0x0112), &v112, NULL);
+		ret = cci_read(imx906->regmap, CCI_REG8(0x0114), &v114, NULL);
+		dev_info(dev, "pagani-dbg csi mode regs: 0112=0x%llx 0114=0x%llx ret=%d\n",
+			 v112, v114, ret);
 		if (ret)
 			goto err_pm;
 	}

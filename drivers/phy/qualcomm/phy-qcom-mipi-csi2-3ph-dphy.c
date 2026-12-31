@@ -415,6 +415,18 @@ static int phy_qcom_mipi_csi2_cphy_lanes_enable(struct mipi_csi2phy_device *csi2
 	       csi2phy->base + CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(common, 0));
 	fsleep(10);
 
+	{
+		u32 st[11];
+		int k;
+
+		for (k = 0; k < 11; k++)
+			st[k] = readl_relaxed(csi2phy->base +
+				CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(common,
+						regs->common_status_offset, k));
+		dev_info(csi2phy->dev, "pagani-dbg phy status: %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x\n",
+			 st[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8], st[9], st[10]);
+	}
+
 	return 0;
 }
 
