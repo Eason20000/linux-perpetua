@@ -1163,8 +1163,8 @@
 	};
 
 	regulators-6 {
-		compatible = "qcom,pm8550ve-rpmh-regulators";
-		qcom,pmic-id = "m";
+		compatible = "qcom,pm8010-rpmh-regulators";
+		qcom,pmic-id = "M_E1";
 
 		vreg_l2m_1p1: ldo2 {
 			regulator-name = "vreg_l2m_1p1";
