@@ -41,6 +41,19 @@ properties:
     default: 0
     description: Slot of the I2S/TDM frame that the amplifier plays.
 
+  firmware-name:
+    maxItems: 1
+    description:
+      NXP TFA container file with the board's device bitfield writes and
+      profile settings. When present, the container sets the TDM format
+      (including the slot), boost and profile registers instead of the
+      fixed 16-bit setup.
+
+  nxp,profile:
+    $ref: /schemas/types.yaml#/definitions/string
+    default: speaker
+    description: Profile name to apply from the NXP TFA container.
+
   sound-name-prefix: true
 
 required:
