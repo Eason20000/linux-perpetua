@@ -97,6 +97,35 @@
 
 		oneplus,read-only;
 		oneplus,fuel-gauge = <&fuel_gauge>;
+
+		connector@0 {
+			compatible = "usb-c-connector";
+			reg = <0>;
+
+			power-role = "dual";
+			data-role = "dual";
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+
+					pmic_glink_hs_in: endpoint {
+						remote-endpoint = <&usb_dwc3_hs>;
+					};
+				};
+
+				port@2 {
+					reg = <2>;
+
+					pmic_glink_sbu: endpoint {
+						remote-endpoint = <&wcd_usbss_sbu_mux>;
+					};
+				};
+			};
+		};
 	};
 
 	/*
@@ -1403,10 +1432,19 @@
 
 		mode-switch;
 		orientation-switch;
+		#mux-state-cells = <1>;
 
 		ports {
 			#address-cells = <1>;
 			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+
+				wcd_usbss_sbu_mux: endpoint {
+					remote-endpoint = <&pmic_glink_sbu>;
+				};
+			};
 
 			port@1 {
 				reg = <1>;
@@ -1604,13 +1642,13 @@
 };
 
 &usb {
-	dr_mode = "peripheral";
-	/delete-property/ usb-role-switch;
-
 	/*
-	 * This board only uses the HS PHY; the USB3 QMP PHY is disabled, so
-	 * its pipe clock is not running. Select UTMI as the gadget pipe clock
-	 * so DWC3 does not depend on the disabled USB3 pipe clock.
+	 * The UCSI port of pmic-glink switches the role via the connector
+	 * graph above; without an established role the controller stays in
+	 * its default peripheral role. This board only uses the HS PHY;
+	 * the USB3 QMP PHY is disabled, so its pipe clock is not running.
+	 * Select UTMI as the pipe clock so DWC3 does not depend on the
+	 * disabled USB3 pipe clock.
 	 */
 	qcom,select-utmi-as-pipe-clk;
 
@@ -1619,6 +1657,10 @@
 	maximum-speed = "high-speed";
 
 	status = "okay";
+};
+
+&usb_dwc3_hs {
+	remote-endpoint = <&pmic_glink_hs_in>;
 };
 
 &pon_pwrkey {
