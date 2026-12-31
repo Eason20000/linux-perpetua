@@ -1160,6 +1160,46 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 	};
+
+	regulators-6 {
+		compatible = "qcom,pm8550ve-rpmh-regulators";
+		qcom,pmic-id = "m";
+
+		vreg_l2m_1p1: ldo2 {
+			regulator-name = "vreg_l2m_1p1";
+			regulator-min-microvolt = <1100000>;
+			regulator-max-microvolt = <1100000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l3m_2p8: ldo3 {
+			regulator-name = "vreg_l3m_2p8";
+			regulator-min-microvolt = <2800000>;
+			regulator-max-microvolt = <2800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l5m_1p8: ldo5 {
+			regulator-name = "vreg_l5m_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l6m_1p8: ldo6 {
+			regulator-name = "vreg_l6m_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l7m_2p8: ldo7 {
+			regulator-name = "vreg_l7m_2p8";
+			regulator-min-microvolt = <2800000>;
+			regulator-max-microvolt = <2800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
 };
 
 &tlmm {
@@ -1663,6 +1703,87 @@
 	remote-endpoint = <&pmic_glink_hs_in>;
 };
 
+/* Stock drives only CCI0 master 1 for the main camera; master 0 stays off. */
+&cci0 {
+	pinctrl-0 = <&cci0_1_default>;
+	pinctrl-1 = <&cci0_1_sleep>;
+
+	status = "okay";
+};
+
+&cci0_i2c0 {
+	status = "disabled";
+};
+
+&cci0_i2c1 {
+	clock-frequency = <400000>;
+
+	/* Rear main, Sony IMX906 (stock cam-sensor0: CCI0 master 1,
+	 * CAMIF_MCLK1 19.2 MHz, reset on PM8550VE-I GPIO5, CSIPHY1) */
+	camera@1a {
+		compatible = "sony,imx906";
+		reg = <0x1a>;
+
+		clocks = <&cambistmclkcc CAM_BIST_MCLK_CC_MCLK1_CLK>;
+		assigned-clocks = <&cambistmclkcc CAM_BIST_MCLK_CC_MCLK1_CLK>;
+		assigned-clock-rates = <19200000>;
+
+		reset-gpios = <&pm8550ve_i_gpios 5 GPIO_ACTIVE_LOW>;
+
+		dovdd-supply = <&vreg_l5m_1p8>;
+		avdd-supply = <&vreg_l3m_2p8>;
+		dvdd-supply = <&vreg_l2m_1p1>;
+		avdd1p8-supply = <&vreg_l6m_1p8>;
+
+		orientation = <1>;
+		rotation = <90>;
+
+		pinctrl-0 = <&cam1_default>, <&cam_main_reset_default>;
+		pinctrl-names = "default";
+
+		port {
+			imx906_ep: endpoint {
+				data-lanes = <1 2 3 4>;
+				link-frequencies = /bits/ 64 <1020000000>;
+				remote-endpoint = <&csiphy1_in_ep>;
+			};
+		};
+	};
+};
+
+&csiphy1 {
+	vdda-0p9-supply = <&vreg_l1f_0p88>;
+	vdda-1p2-supply = <&vreg_l3g_1p2>;
+
+	status = "okay";
+};
+
+&csiphy1_in_port {
+	csiphy1_in_ep: endpoint {
+		bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
+		clock-lanes = <0>;
+		data-lanes = <1 2 3 4>;
+		remote-endpoint = <&imx906_ep>;
+	};
+};
+
+&csiphy1_out_port {
+	csiphy1_out_ep: endpoint {
+		remote-endpoint = <&camss_csiphy1_inep>;
+	};
+};
+
+&camss {
+	status = "okay";
+};
+
+&camss_csiphy1_in_port {
+	camss_csiphy1_inep: endpoint {
+		data-lanes = <1 2 3 4>;
+		remote-endpoint = <&csiphy1_out_ep>;
+	};
+};
+
 &pon_pwrkey {
 	status = "okay";
 };
@@ -1684,6 +1805,40 @@
 };
 
 &spmi_bus {
+	pm8550ve_i: pmic@8 {
+		compatible = "qcom,pm8550ve", "qcom,spmi-pmic";
+		reg = <0x8 SPMI_USID>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		pm8550ve_i_temp_alarm: temp-alarm@a00 {
+			compatible = "qcom,spmi-temp-alarm";
+			reg = <0xa00>;
+			interrupts = <0x8 0xa 0x0 IRQ_TYPE_EDGE_BOTH>;
+			#thermal-sensor-cells = <0>;
+		};
+
+		pm8550ve_i_gpios: gpio@8800 {
+			compatible = "qcom,pm8550ve-gpio", "qcom,spmi-gpio";
+			reg = <0x8800>;
+			gpio-controller;
+			gpio-ranges = <&pm8550ve_i_gpios 0 0 6>;
+			#gpio-cells = <2>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+
+			cam_main_reset_default: cam-main-reset-default-state {
+				pins = "gpio5";
+				function = "normal";
+				input-disable;
+				output-enable;
+				output-low;
+				bias-disable;
+				power-source = <1>;
+			};
+		};
+	};
+
 	pm8550ve_f: pmic@5 {
 		compatible = "qcom,pm8550ve", "qcom,spmi-pmic";
 		reg = <0x5 SPMI_USID>;
