@@ -369,6 +369,10 @@ static int phy_qcom_mipi_csi2_cphy_lanes_enable(struct mipi_csi2phy_device *csi2
 	for (i = 0; i < cfg->num_data_lanes; i++)
 		lane_mask |= BIT(lane_cfg->data[i].pos * 2 + 1);
 
+	dev_info(csi2phy->dev, "pagani-dbg cphy lanes_enable: symbol_rate=%llu trios=%u lane_mask=0x%x band_max_msps=%u settle=%u common=0x%x\n",
+		 cfg->symbol_rate, cfg->num_data_lanes, lane_mask,
+		 rate->max_msps, settle_cnt, common);
+
 	/* Configure while held in reset */
 	writel(CSIPHY_3PH_CMN_CSI_COMMON_CTRL0_PHY_SW_RESET,
 	       csi2phy->base + CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(common, 0));

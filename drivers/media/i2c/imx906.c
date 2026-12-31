@@ -1721,6 +1721,17 @@ static int imx906_enable_streams(struct v4l2_subdev *sd,
 	if (ret)
 		goto err_pm;
 
+	{
+		u64 val = 0;
+
+		ret = cci_read(imx906->regmap, IMX906_REG_MODE_SELECT, &val, NULL);
+		dev_info(dev, "pagani-dbg streaming on: %ux%u link_freq_idx=%u xclk=%lu readback=0x%llx ret=%d\n",
+			 mode->width, mode->height, mode->link_freq_index,
+			 clk_get_rate(imx906->xclk), val, ret);
+		if (ret)
+			goto err_pm;
+	}
+
 	return 0;
 
 err_pm:
