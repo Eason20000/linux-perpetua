@@ -2338,11 +2338,14 @@ config SND_SOC_TFA9879
 config SND_SOC_TFA987X
 	tristate "NXP/Goodix TFA9872/TFA9873/TFA9874 (TFA2) amplifiers"
 	depends on I2C
+	select FW_LOADER
 	select REGMAP_I2C
 	help
 	  Enable support for the NXP (now Goodix) TFA9872, TFA9873 and
 	  TFA9874 speaker amplifiers. They have no DSP; the driver plays
-	  one I2S slot without speaker protection.
+	  one I2S slot without speaker protection. A board can load its
+	  NXP tfa98xx.cnt container with firmware-name for the TDM, boost
+	  and profile settings.
 
 config SND_SOC_TFA989X
 	tristate "NXP/Goodix TFA989X (TFA1) amplifiers"
