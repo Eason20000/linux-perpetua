@@ -44,6 +44,9 @@
 
 #define TFA987X_REV			0x03
 
+#define TFA987X_STATUS			0x10
+#define TFA987X_STATUS_CLKS		BIT(6)
+
 #define TFA987X_CLK_CTRL		0x04
 #define TFA987X_CLK_CTRL_FSSYNCEN	BIT(8)
 
@@ -102,6 +105,7 @@ struct tfa987x_bf {
 };
 
 struct tfa987x_priv {
+	struct device *dev;
 	struct regmap *regmap;
 	unsigned int rev;
 	bool container;
@@ -167,6 +171,7 @@ static int tfa987x_amp_event(struct snd_soc_dapm_widget *w,
 {
 	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
 	struct tfa987x_priv *priv = snd_soc_component_get_drvdata(component);
+	unsigned int status;
 	int ret;
 
 	mutex_lock(&priv->lock);
@@ -179,8 +184,15 @@ static int tfa987x_amp_event(struct snd_soc_dapm_widget *w,
 			ret = regmap_update_bits(priv->regmap,
 						 TFA987X_SYS_CTRL0,
 						 TFA987X_SYS_CTRL0_PWDN, 0);
-		if (!ret)
+		if (!ret) {
+			if (regmap_read_poll_timeout(priv->regmap,
+						     TFA987X_STATUS, status,
+						     status & TFA987X_STATUS_CLKS,
+						     1000, 50000))
+				dev_warn_ratelimited(priv->dev,
+						     "CLKS timeout, enabling amplifier\n");
 			priv->powered = true;
+		}
 	} else {
 		priv->powered = false;
 		ret = tfa987x_update_ampe(priv);
@@ -571,6 +583,7 @@ static int tfa987x_i2c_probe(struct i2c_client *i2c)
 		return dev_err_probe(dev, -ENODEV, "Unsupported revision 0x%04x\n", rev);
 	}
 
+	priv->dev = dev;
 	priv->regmap = regmap;
 	priv->rev = rev;
 	i2c_set_clientdata(i2c, priv);

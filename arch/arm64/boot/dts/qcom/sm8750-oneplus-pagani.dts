@@ -1436,6 +1436,7 @@
 		vddd-supply = <&vreg_l15b_1p8>;
 		firmware-name = "tfa98xx.cnt";
 		nxp,profile = "speaker";
+		nxp,tdm-slot = <0>;
 		sound-name-prefix = "Top";
 		#sound-dai-cells = <0>;
 	};
@@ -1447,6 +1448,7 @@
 		vddd-supply = <&vreg_l15b_1p8>;
 		firmware-name = "tfa98xx.cnt";
 		nxp,profile = "speakerR";
+		nxp,tdm-slot = <1>;
 		sound-name-prefix = "Bottom";
 		#sound-dai-cells = <0>;
 	};
