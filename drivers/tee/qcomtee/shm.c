@@ -16,7 +16,7 @@
  *
  * The size of outbound buffer depends on QTEE callback requests.
  */
-#define MAX_OUTBOUND_BUFFER_SIZE SZ_4K
+#define MAX_OUTBOUND_BUFFER_SIZE SZ_32K
 
 /**
  * define MAX_INBOUND_BUFFER_SIZE - Maximum size of the inbound buffer.
@@ -82,7 +82,8 @@ int qcomtee_msg_buffers_alloc(struct qcomtee_object_invoke_ctx *oic,
 	oic->out_shm = shm;
 
 	oic->in_msg.addr = tee_shm_get_va(oic->in_shm, 0);
-	oic->in_msg.size = tee_shm_get_size(oic->in_shm);
+	/* QTEE requires page-aligned buffer sizes (match si_core). */
+	oic->in_msg.size = PAGE_ALIGN(tee_shm_get_size(oic->in_shm));
 	oic->out_msg.addr = tee_shm_get_va(oic->out_shm, 0);
 	oic->out_msg.size = tee_shm_get_size(oic->out_shm);
 	/* QTEE assume unused buffers are zeroed. */
