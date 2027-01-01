@@ -30,12 +30,21 @@
 #define CSIPHY_3PH_CMN_CSI_COMMON_CTRL0_3PH_EN		0x0e
 
 /*
- * C-PHY settle time. The stock camera modes program a count of 14, which
- * the vendor driver derives as the time in timer periods minus 10: 60 ns
- * on the 400 MHz timer.
+ * C-PHY settle: wait out T3-PREPARE plus the first third of the preamble
+ * (70 ns + 105 UI), minus 10 timer periods. This reproduces the settle
+ * counts in Qualcomm's vendor rate tables at a 400 MHz timer clock
+ * (e.g. 30 at 3.3 Gsym/s for SM8750's pagani_main table).
  */
-#define CSIPHY_3PH_SETTLE_NS				60
 #define CSIPHY_3PH_SETTLE_OFFSET			10
+
+static u32 phy_qcom_mipi_csi2_cphy_settle_cnt_calc(u64 symbol_rate,
+						    u32 timer_clk_rate)
+{
+	u64 t_ps = 70000 + 105 * div64_u64(PSEC_PER_SEC, symbol_rate);
+	u64 cnt = div64_u64(t_ps * timer_clk_rate, PSEC_PER_SEC);
+
+	return cnt > CSIPHY_3PH_SETTLE_OFFSET ? cnt - CSIPHY_3PH_SETTLE_OFFSET : 0;
+}
 
 /*
  * 3 phase CSI has 19 common status regs with only 0-10 being used
@@ -221,6 +230,44 @@ static const struct mipi_csi2phy_cphy_rate cphy_rates_kaanapali[] = {
 	{ .max_msps = 6000, .reg_14 = 0x00, .reg_6c = 0x1b, .reg_70 = 0x02, .reg_78 = 0x07, .reg_8c = 0x77 },
 };
 
+/*
+ * SM8750 3PH v2.3.0 (pagani_main) C-PHY rate settings, 80 Msps to 6 Gsps.
+ * Taken from the vendor pagani_main datarate tables (cam_csiphy_2_3_0);
+ * these differ from the v2.4 kaanapali table above in several bands
+ * (e.g. 3300 Msps: reg_70=1, reg_78=0x15, reg_8c=0x75).
+ */
+static const struct mipi_csi2phy_cphy_rate cphy_rates_sm8750[] = {
+	{ .max_msps =   80, .reg_14 = 0x6b, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  100, .reg_14 = 0x6b, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  200, .reg_14 = 0x33, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  300, .reg_14 = 0x20, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  350, .reg_14 = 0x20, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  400, .reg_14 = 0x20, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  500, .reg_14 = 0x20, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  600, .reg_14 = 0x20, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  700, .reg_14 = 0x20, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  800, .reg_14 = 0x09, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps =  900, .reg_14 = 0x09, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps = 1000, .reg_14 = 0x09, .reg_6c = 0x3f, .reg_78 = 0x5f, .reg_8c = 0x77 },
+	{ .max_msps = 1200, .reg_14 = 0x09, .reg_6c = 0x1d, .reg_70 = 0x01, .reg_78 = 0x3f, .reg_8c = 0x75 },
+	{ .max_msps = 1500, .reg_14 = 0x09, .reg_6c = 0x1d, .reg_70 = 0x01, .reg_78 = 0x3d, .reg_8c = 0x75 },
+	{ .max_msps = 1700, .reg_14 = 0x09, .reg_6c = 0x1d, .reg_78 = 0x26, .reg_8c = 0x75 },
+	{ .max_msps = 2000, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_78 = 0x26, .reg_8c = 0x75 },
+	{ .max_msps = 2100, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_78 = 0x12, .reg_8c = 0x75 },
+	{ .max_msps = 2350, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_78 = 0x12, .reg_8c = 0x75 },
+	{ .max_msps = 2500, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_78 = 0x1f, .reg_8c = 0x75 },
+	{ .max_msps = 2600, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_78 = 0x12, .reg_8c = 0x75 },
+	{ .max_msps = 2800, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_78 = 0x12, .reg_8c = 0x75 },
+	{ .max_msps = 3000, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_78 = 0x12, .reg_8c = 0x75 },
+	{ .max_msps = 3300, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_70 = 0x01, .reg_78 = 0x15, .reg_8c = 0x75 },
+	{ .max_msps = 3500, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_70 = 0x01, .reg_78 = 0x0f, .reg_8c = 0x75 },
+	{ .max_msps = 4000, .reg_14 = 0x00, .reg_6c = 0x3d, .reg_70 = 0x01, .reg_78 = 0x0c, .reg_8c = 0x75 },
+	{ .max_msps = 4500, .reg_14 = 0x00, .reg_6c = 0x3d, .reg_70 = 0x01, .reg_78 = 0x09, .reg_8c = 0x75 },
+	{ .max_msps = 5000, .reg_14 = 0x00, .reg_6c = 0x3d, .reg_70 = 0x01, .reg_78 = 0x09, .reg_8c = 0x75 },
+	{ .max_msps = 5500, .reg_14 = 0x00, .reg_6c = 0x1d, .reg_70 = 0x01, .reg_78 = 0x08, .reg_8c = 0x75 },
+	{ .max_msps = 6000, .reg_14 = 0x00, .reg_6c = 0x1b, .reg_70 = 0x02, .reg_78 = 0x07, .reg_8c = 0x77 },
+};
+
 static inline const struct mipi_csi2phy_device_regs *
 csi2phy_dev_to_regs(struct mipi_csi2phy_device *csi2phy)
 {
@@ -362,8 +409,8 @@ static int phy_qcom_mipi_csi2_cphy_lanes_enable(struct mipi_csi2phy_device *csi2
 
 	rate = phy_qcom_mipi_csi2_cphy_rate(regs, cfg->symbol_rate);
 
-	settle_cnt = div_u64((u64)CSIPHY_3PH_SETTLE_NS * csi2phy->timer_clk_rate,
-			     NSEC_PER_SEC) - CSIPHY_3PH_SETTLE_OFFSET;
+	settle_cnt = phy_qcom_mipi_csi2_cphy_settle_cnt_calc(cfg->symbol_rate,
+							     csi2phy->timer_clk_rate);
 
 	/* Trio n powers up with bit 2n + 1, see the D-PHY lane map below */
 	for (i = 0; i < cfg->num_data_lanes; i++)
@@ -620,6 +667,26 @@ const struct mipi_csi2phy_soc_cfg mipi_csi2_dphy_3nm_kaanapali = {
 		.cphy_array_size = ARRAY_SIZE(lane_regs_kaanapali_3ph),
 		.cphy_rates = cphy_rates_kaanapali,
 		.num_cphy_rates = ARRAY_SIZE(cphy_rates_kaanapali),
+		.common_regs_offset = 0x1000,
+		.common_status_offset = 0x138,
+	},
+	.supply_names = (const char **)x1e_supplies,
+	.num_supplies = ARRAY_SIZE(x1e_supplies),
+	.clk_names = (const char **)x1e_clks,
+	.num_clk = ARRAY_SIZE(x1e_clks),
+	.genpds = x1e_genpds,
+	.num_genpds = ARRAY_SIZE(x1e_genpds),
+};
+
+const struct mipi_csi2phy_soc_cfg mipi_csi2_dphy_3nm_sm8750 = {
+	.ops = &phy_qcom_mipi_csi2_ops_3ph_1_0,
+	.reg_info = {
+		.init_seq = lane_regs_x1e80100,
+		.lane_array_size = ARRAY_SIZE(lane_regs_x1e80100),
+		.cphy_init_seq = lane_regs_kaanapali_3ph,
+		.cphy_array_size = ARRAY_SIZE(lane_regs_kaanapali_3ph),
+		.cphy_rates = cphy_rates_sm8750,
+		.num_cphy_rates = ARRAY_SIZE(cphy_rates_sm8750),
 		.common_regs_offset = 0x1000,
 		.common_status_offset = 0x138,
 	},
