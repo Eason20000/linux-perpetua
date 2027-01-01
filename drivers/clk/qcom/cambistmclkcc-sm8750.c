@@ -306,7 +306,8 @@ static struct clk_branch cam_bist_mclk_cc_mclk3_clk = {
 
 static struct clk_branch cam_bist_mclk_cc_mclk4_clk = {
 	.halt_reg = 0x4088,
-	.halt_check = BRANCH_HALT,
+	/* TEMP experiment: observed stuck at 'off' with BRANCH_HALT on pagani */
+	.halt_check = BRANCH_HALT_VOTED,
 	.clkr = {
 		.enable_reg = 0x4088,
 		.enable_mask = BIT(0),
