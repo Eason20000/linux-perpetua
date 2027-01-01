@@ -56,10 +56,15 @@ static int phy_qcom_mipi_csi2_debugfs_show(struct seq_file *s, void *data)
 	for (i = 0; i < 36; i++)
 		seq_printf(s, " %02x", readl_relaxed(csi2phy->base + common + 4 * i) & 0xff);
 	seq_puts(s, "\n");
+	seq_puts(s, "trio_status_0x158:");
+	for (t = 0; t < 3; t++)
+		seq_printf(s, " %08x", readl_relaxed(csi2phy->base +
+			PAGANI_DBG_LN_BASE(t) + 0x158));
+	seq_puts(s, "\n");
 	for (t = 0; t < 3; t++) {
 		void __iomem *ln = csi2phy->base + PAGANI_DBG_LN_BASE(t);
 
-		for (off = 0; off < 0x100; off += 0x20) {
+		for (off = 0; off < 0x400; off += 0x20) {
 			seq_printf(s, "ln%d +0x%02x:", t, off);
 			for (i = 0; i < 8; i++)
 				seq_printf(s, " %02x", readl_relaxed(ln + off + 4 * i) & 0xff);
