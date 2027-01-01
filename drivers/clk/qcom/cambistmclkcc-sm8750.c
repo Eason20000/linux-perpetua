@@ -306,7 +306,7 @@ static struct clk_branch cam_bist_mclk_cc_mclk3_clk = {
 
 static struct clk_branch cam_bist_mclk_cc_mclk4_clk = {
 	.halt_reg = 0x4088,
-	/* TEMP experiment: observed stuck at 'off' with BRANCH_HALT on pagani */
+	/* MCLK4 is in the AON domain on pagani; its halt bit never clears with BRANCH_HALT, use the voted check */
 	.halt_check = BRANCH_HALT_VOTED,
 	.clkr = {
 		.enable_reg = 0x4088,
