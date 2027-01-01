@@ -358,9 +358,6 @@ static int csiphy_stream_on(struct csiphy_device *csiphy)
 		}
 	}
 
-	dev_info(dev, "pagani-dbg csiphy_stream_on: id=%d cphy=%d link_freq=%lld symbol_rate=%llu trios=%u bpp=%u\n",
-		 csiphy->id, cphy, link_freq,
-		 cphy ? opts.mipi_cphy.symbol_rate : 0ULL, num_lanes, bpp);
 
 	ret = phy_set_mode(csiphy->phy, cphy ? PHY_MODE_MIPI_CPHY : PHY_MODE_MIPI_DPHY);
 	if (ret) {

@@ -5,7 +5,6 @@
 
 #include <dt-bindings/media/video-interfaces.h>
 #include <linux/clk.h>
-#include <linux/debugfs.h>
 #include <linux/delay.h>
 #include <linux/err.h>
 #include <linux/io.h>
@@ -21,71 +20,9 @@
 #include <linux/regmap.h>
 #include <linux/regulator/consumer.h>
 #include <linux/reset.h>
-#include <linux/seq_file.h>
 #include <linux/slab.h>
 
 #include "phy-qcom-mipi-csi2.h"
-
-#define PAGANI_DBG_LN_BASE(n)	(0x200 + 0x400 * (n))
-
-static int phy_qcom_mipi_csi2_debugfs_show(struct seq_file *s, void *data)
-{
-	struct mipi_csi2phy_device *csi2phy = s->private;
-	const struct mipi_csi2phy_device_regs *regs;
-	u32 common;
-	int i, t, off;
-
-	if (!csi2phy->base)
-		return 0;
-	regs = &csi2phy->soc_cfg->reg_info;
-	common = regs->common_regs_offset;
-
-	seq_printf(s, "hw_version=0x%08x phy_mode=%u symbol_rate=%llu link_freq=%lld timer=%u num=%u pos=%u,%u,%u\n",
-		   csi2phy->hw_version, csi2phy->phy_mode,
-		   csi2phy->stream_cfg.symbol_rate,
-		   csi2phy->stream_cfg.link_freq,
-		   csi2phy->timer_clk_rate,
-		   csi2phy->stream_cfg.num_data_lanes,
-		   csi2phy->stream_cfg.lane_cfg.data[0].pos,
-		   csi2phy->stream_cfg.lane_cfg.data[1].pos,
-		   csi2phy->stream_cfg.lane_cfg.data[2].pos);
-	seq_puts(s, "common_status:");
-	for (i = 0; i < 19; i++)
-		seq_printf(s, " %08x", readl_relaxed(csi2phy->base + common + regs->common_status_offset + 4 * i));
-	seq_puts(s, "\ncommon_ctrl:");
-	for (i = 0; i < 36; i++)
-		seq_printf(s, " %02x", readl_relaxed(csi2phy->base + common + 4 * i) & 0xff);
-	seq_puts(s, "\n");
-	seq_puts(s, "trio_status_0x158:");
-	for (t = 0; t < 3; t++)
-		seq_printf(s, " %08x", readl_relaxed(csi2phy->base +
-			PAGANI_DBG_LN_BASE(t) + 0x158));
-	seq_puts(s, "\n");
-	for (t = 0; t < 3; t++) {
-		void __iomem *ln = csi2phy->base + PAGANI_DBG_LN_BASE(t);
-
-		for (off = 0; off < 0x400; off += 0x20) {
-			seq_printf(s, "ln%d +0x%02x:", t, off);
-			for (i = 0; i < 8; i++)
-				seq_printf(s, " %02x", readl_relaxed(ln + off + 4 * i) & 0xff);
-			seq_puts(s, "\n");
-		}
-	}
-	return 0;
-}
-
-static int phy_qcom_mipi_csi2_debugfs_open(struct inode *inode, struct file *file)
-{
-	return single_open(file, phy_qcom_mipi_csi2_debugfs_show, inode->i_private);
-}
-
-static const struct file_operations phy_qcom_mipi_csi2_debugfs_fops = {
-	.owner = THIS_MODULE,
-	.open = phy_qcom_mipi_csi2_debugfs_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.release = single_release,
-};
 
 static int
 phy_qcom_mipi_csi2_set_clock_rates(struct mipi_csi2phy_device *csi2phy,
@@ -532,9 +469,6 @@ static int phy_qcom_mipi_csi2_probe(struct platform_device *pdev)
 	if (!IS_ERR(phy_provider))
 		dev_dbg(dev, "Registered MIPI CSI2 PHY device\n");
 
-	debugfs_create_file("pagani_status", 0400,
-			    debugfs_create_dir(dev_name(dev), NULL), csi2phy,
-			    &phy_qcom_mipi_csi2_debugfs_fops);
 
 	return PTR_ERR_OR_ZERO(phy_provider);
 }
