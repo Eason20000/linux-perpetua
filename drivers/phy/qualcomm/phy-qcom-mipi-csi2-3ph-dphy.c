@@ -418,6 +418,9 @@ static int phy_qcom_mipi_csi2_cphy_lanes_enable(struct mipi_csi2phy_device *csi2
 	{
 		u32 st[11];
 		int k;
+		static const u32 cand_off[2] = { 0x800, 0x1000 };
+		static const u32 cand_soff[2] = { 0xb0, 0x138 };
+		int a, b;
 
 		for (k = 0; k < 11; k++)
 			st[k] = readl_relaxed(csi2phy->base +
@@ -425,6 +428,22 @@ static int phy_qcom_mipi_csi2_cphy_lanes_enable(struct mipi_csi2phy_device *csi2
 						regs->common_status_offset, k));
 		dev_info(csi2phy->dev, "pagani-dbg phy status: %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x\n",
 			 st[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8], st[9], st[10]);
+		dev_info(csi2phy->dev, "pagani-dbg hw_version=0x%08x timer=%u pos=%u,%u,%u\n",
+			 csi2phy->hw_version, csi2phy->timer_clk_rate,
+			 cfg->num_data_lanes > 0 ? lane_cfg->data[0].pos : 99,
+			 cfg->num_data_lanes > 1 ? lane_cfg->data[1].pos : 99,
+			 cfg->num_data_lanes > 2 ? lane_cfg->data[2].pos : 99);
+		for (a = 0; a < 2; a++)
+			for (b = 0; b < 2; b++) {
+				u32 v = 0;
+				int kk;
+
+				for (kk = 0; kk < 4; kk++)
+					v |= (readl_relaxed(csi2phy->base +
+						CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(cand_off[a], cand_soff[b], 12 + kk)) & 0xff) << (8 * kk);
+				dev_info(csi2phy->dev, "pagani-dbg ver cand off=0x%x soff=0x%x: 0x%08x\n",
+					 cand_off[a], cand_soff[b], v);
+			}
 	}
 
 	return 0;
@@ -502,6 +521,33 @@ phy_qcom_mipi_csi2_lanes_disable(struct mipi_csi2phy_device *csi2phy,
 				 struct mipi_csi2phy_stream_cfg *cfg)
 {
 	const struct mipi_csi2phy_device_regs *regs = csi2phy_dev_to_regs(csi2phy);
+
+	{
+		u32 common = regs->common_regs_offset;
+		int k, t;
+
+		dev_info(csi2phy->dev, "pagani-dbg disable status:");
+		for (k = 0; k < 19; k++)
+			pr_cont(" %08x", readl_relaxed(csi2phy->base +
+				CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(common,
+						regs->common_status_offset, k)));
+		pr_cont("\n");
+		dev_info(csi2phy->dev, "pagani-dbg disable ctrl5=0x%x ctrl6=0x%x ctrl0=0x%x\n",
+			 readl_relaxed(csi2phy->base + CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(common, 5)),
+			 readl_relaxed(csi2phy->base + CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(common, 6)),
+			 readl_relaxed(csi2phy->base + CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(common, 0)));
+		for (t = 0; t < 3; t++) {
+			void __iomem *ln = csi2phy->base + CSIPHY_3PH_LN_BASE(t);
+			int off;
+
+			for (off = 0; off < 0x100; off += 0x40) {
+				dev_info(csi2phy->dev, "pagani-dbg ln%d +0x%02x:", t, off);
+				for (k = 0; k < 16; k++)
+					pr_cont(" %02x", readl_relaxed(ln + off + 4 * k) & 0xff);
+				pr_cont("\n");
+			}
+		}
+	}
 
 	writel(0, csi2phy->base +
 	       CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->common_regs_offset, 5));
