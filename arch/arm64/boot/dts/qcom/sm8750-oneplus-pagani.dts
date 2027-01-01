@@ -1812,6 +1812,14 @@
 &cci0_i2c1 {
 	clock-frequency = <400000>;
 
+	/* Rear main focus motor, DW9827C driven as AK7375 (stock-compatible) */
+	camera_main_vcm: actuator@c {
+		compatible = "asahi-kasei,ak7375";
+		reg = <0x0c>;
+		vdd-supply = <&vreg_l7m_2p8>;
+		vio-supply = <&vreg_l5m_1p8>;
+	};
+
 	/* Rear main, Sony IMX906 (stock cam-sensor0: CCI0 master 1,
 	 * CAMIF_MCLK1 19.2 MHz, reset on PM8550VE-I GPIO5, CSIPHY1) */
 	camera@1a {
@@ -1831,6 +1839,8 @@
 
 		orientation = <1>;
 		rotation = <90>;
+
+		lens-focus = <&camera_main_vcm>;
 
 		pinctrl-0 = <&cam1_default>, <&cam_main_reset_default>;
 		pinctrl-names = "default";
