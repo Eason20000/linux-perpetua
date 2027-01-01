@@ -1019,6 +1019,13 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
+		vreg_l14b_2p8: ldo14 {
+			regulator-name = "vreg_l14b_2p8";
+			regulator-min-microvolt = <2800000>;
+			regulator-max-microvolt = <2800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
 		vreg_l15b_1p8: ldo15 {
 			regulator-name = "vreg_l15b_1p8";
 			regulator-min-microvolt = <1800000>;
@@ -1135,6 +1142,13 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_AUTO>;
 		};
 
+		vreg_l1i_1p0: ldo1 {
+			regulator-name = "vreg_l1i_1p0";
+			regulator-min-microvolt = <1000000>;
+			regulator-max-microvolt = <1000000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
 		vreg_l2i_1p2: ldo2 {
 			regulator-name = "vreg_l2i_1p2";
 			regulator-min-microvolt = <1200000>;
@@ -1192,6 +1206,13 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
+		vreg_l4m_2p2: ldo4 {
+			regulator-name = "vreg_l4m_2p2";
+			regulator-min-microvolt = <2200000>;
+			regulator-max-microvolt = <2200000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
 		vreg_l5m_1p8: ldo5 {
 			regulator-name = "vreg_l5m_1p8";
 			regulator-min-microvolt = <1800000>;
@@ -1230,6 +1251,17 @@
 		function = "gpio";
 		drive-strength = <2>;
 		bias-pull-down;
+	};
+
+	cam_aux_reset_default: cam-aux-reset-default-state {
+		pins = "gpio178";
+		function = "gpio";
+		input-disable;
+		output-enable;
+		output-low;
+		bias-disable;
+		drive-strength = <2>;
+		power-source = <1>;
 	};
 
 	cam_front_reset_default: cam-front-reset-default-state {
@@ -1732,16 +1764,49 @@
 	remote-endpoint = <&pmic_glink_hs_in>;
 };
 
-/* Stock drives only CCI0 master 1 for the main camera; master 0 stays off. */
+/* CCI0 master 1: main camera; master 0: rear aux (stock cam-sensor2) */
 &cci0 {
-	pinctrl-0 = <&cci0_1_default>;
-	pinctrl-1 = <&cci0_1_sleep>;
+	pinctrl-0 = <&cci0_0_default>, <&cci0_1_default>;
+	pinctrl-1 = <&cci0_0_sleep>, <&cci0_1_sleep>;
 
 	status = "okay";
 };
 
 &cci0_i2c0 {
-	status = "disabled";
+	clock-frequency = <400000>;
+
+	/* Rear aux/tele, Samsung S5KJN5 (stock cam-sensor2: CCI0 master 0,
+	 * CAMIF_MCLK0 19.2 MHz, reset tlmm178, CSIPHY5) */
+	camera@2d {
+		compatible = "samsung,s5kjn5";
+		reg = <0x2d>;
+
+		clocks = <&cambistmclkcc CAM_BIST_MCLK_CC_MCLK0_CLK>;
+		assigned-clocks = <&cambistmclkcc CAM_BIST_MCLK_CC_MCLK0_CLK>;
+		assigned-clock-rates = <19200000>;
+
+		reset-gpios = <&tlmm 178 GPIO_ACTIVE_LOW>;
+
+		vddio-supply = <&vreg_l5m_1p8>;
+		vddd-supply = <&vreg_l1i_1p0>;
+		vdda-supply = <&vreg_l4m_2p2>;
+		afvdd-supply = <&vreg_l14b_2p8>;
+
+		orientation = <1>;
+		rotation = <90>;
+
+		pinctrl-0 = <&cam0_default>, <&cam_aux_reset_default>;
+		pinctrl-names = "default";
+
+		port {
+			s5kjn5_ep: endpoint {
+				bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
+				data-lanes = <1 2 3>;
+				link-frequencies = /bits/ 64 <998400000>;
+				remote-endpoint = <&csiphy5_in_ep>;
+			};
+		};
+	};
 };
 
 &cci0_i2c1 {
@@ -1812,6 +1877,35 @@
 		bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
 		data-lanes = <1 2 3>;
 		remote-endpoint = <&csiphy1_out_ep>;
+	};
+};
+
+&csiphy5 {
+	vdda-0p9-supply = <&vreg_l1f_0p88>;
+	vdda-1p2-supply = <&vreg_l3g_1p2>;
+
+	status = "okay";
+};
+
+&csiphy5_in_port {
+	csiphy5_in_ep: endpoint {
+		bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
+		data-lanes = <1 2 3>;
+		remote-endpoint = <&s5kjn5_ep>;
+	};
+};
+
+&csiphy5_out_port {
+	csiphy5_out_ep: endpoint {
+		remote-endpoint = <&camss_csiphy5_inep>;
+	};
+};
+
+&camss_csiphy5_in_port {
+	camss_csiphy5_inep: endpoint {
+		bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
+		data-lanes = <1 2 3>;
+		remote-endpoint = <&csiphy5_out_ep>;
 	};
 };
 
