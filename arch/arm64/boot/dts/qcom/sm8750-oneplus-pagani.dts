@@ -1741,7 +1741,7 @@
 		avdd1p8-supply = <&vreg_l6m_1p8>;
 
 		orientation = <1>;
-		rotation = <270>;
+		rotation = <90>;
 
 		pinctrl-0 = <&cam1_default>, <&cam_main_reset_default>;
 		pinctrl-names = "default";
