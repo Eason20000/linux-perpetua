@@ -1166,6 +1166,14 @@
 		compatible = "qcom,pm8010-rpmh-regulators";
 		qcom,pmic-id = "m";
 
+		vreg_l1m_1p05: ldo1 {
+			regulator-name = "vreg_l1m_1p05";
+			/* Front DVDD: stock asks 1.05 V, the LDO steps by 8 mV */
+			regulator-min-microvolt = <1048000>;
+			regulator-max-microvolt = <1056000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
 		vreg_l2m_1p1: ldo2 {
 			regulator-name = "vreg_l2m_1p1";
 			/* DVDD: stock asks 1.1 V, the LDO steps by 8 mV */
@@ -1222,6 +1230,17 @@
 		function = "gpio";
 		drive-strength = <2>;
 		bias-pull-down;
+	};
+
+	cam_front_reset_default: cam-front-reset-default-state {
+		pins = "gpio7";
+		function = "gpio";
+		input-disable;
+		output-enable;
+		output-low;
+		bias-disable;
+		drive-strength = <2>;
+		power-source = <1>;
 	};
 
 	mdp_vsync_active: mdp-vsync-active-state {
@@ -1788,6 +1807,69 @@
 		bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
 		data-lanes = <1 2 3>;
 		remote-endpoint = <&csiphy1_out_ep>;
+	};
+};
+
+/* Front camera on plain I2C (QUP SE9), not CCI: stock cam-sensor3,
+ * MCLK4 (gpio93), reset tlmm7, supplies L5M/L1M/L3M, CSIPHY4 */
+&i2c9 {
+	clock-frequency = <400000>;
+	status = "okay";
+
+	camera@10 {
+		compatible = "sony,imx471";
+		reg = <0x10>;
+
+		clocks = <&cambistmclkcc CAM_BIST_MCLK_CC_MCLK4_CLK>;
+		assigned-clocks = <&cambistmclkcc CAM_BIST_MCLK_CC_MCLK4_CLK>;
+		assigned-clock-rates = <19200000>;
+
+		reset-gpios = <&tlmm 7 GPIO_ACTIVE_LOW>;
+
+		vana-supply = <&vreg_l3m_2p8>;
+		vdig-supply = <&vreg_l1m_1p05>;
+		vddl-supply = <&vreg_l5m_1p8>;
+
+		orientation = <0>;
+		rotation = <270>;
+
+		pinctrl-0 = <&cam4_default>, <&cam_front_reset_default>;
+		pinctrl-names = "default";
+
+		port {
+			imx471_ep: endpoint {
+				data-lanes = <1 2 3 4>;
+				link-frequencies = /bits/ 64 <200000000 390000000>;
+				remote-endpoint = <&csiphy4_in_ep>;
+			};
+		};
+	};
+};
+
+&csiphy4 {
+	vdda-0p9-supply = <&vreg_l3i_0p88>;
+	vdda-1p2-supply = <&vreg_l3g_1p2>;
+
+	status = "okay";
+};
+
+&csiphy4_in_port {
+	csiphy4_in_ep: endpoint {
+		data-lanes = <1 2 3 4>;
+		remote-endpoint = <&imx471_ep>;
+	};
+};
+
+&csiphy4_out_port {
+	csiphy4_out_ep: endpoint {
+		remote-endpoint = <&camss_csiphy4_inep>;
+	};
+};
+
+&camss_csiphy4_in_port {
+	camss_csiphy4_inep: endpoint {
+		data-lanes = <1 2 3 4>;
+		remote-endpoint = <&csiphy4_out_ep>;
 	};
 };
 
