@@ -1417,6 +1417,11 @@
 	status = "okay";
 };
 
+/* QUP wrap2 (i2c9 front camera) DMA controller */
+&gpi_dma2 {
+	status = "okay";
+};
+
 /*
  * WCN7860 Bluetooth on QUP2 SE6 (UART14). Stock enables qupv3_se14_4uart
  * with four-wire flow control and drives BT_EN from pm8550ve_f GPIO3 via
