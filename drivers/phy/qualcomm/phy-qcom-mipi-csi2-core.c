@@ -527,7 +527,8 @@ static int phy_qcom_mipi_csi2_probe(struct platform_device *pdev)
 	if (!IS_ERR(phy_provider))
 		dev_dbg(dev, "Registered MIPI CSI2 PHY device\n");
 
-	debugfs_create_file("pagani_status", 0400, dev->debugfs_dir, csi2phy,
+	debugfs_create_file("pagani_status", 0400,
+			    debugfs_create_dir(dev_name(dev), NULL), csi2phy,
 			    &phy_qcom_mipi_csi2_debugfs_fops);
 
 	return PTR_ERR_OR_ZERO(phy_provider);
