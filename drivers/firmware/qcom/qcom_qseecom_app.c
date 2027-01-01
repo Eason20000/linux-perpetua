@@ -21,10 +21,14 @@
 #include <linux/spinlock.h>
 #include <linux/string.h>
 #include <linux/uaccess.h>
+#include <linux/vmalloc.h>
 #include <linux/wait.h>
 #include <uapi/linux/qcom_qseecom.h>
 
 #define QSEECOM_LISTENER_TIMEOUT	(10 * HZ)
+
+/* Upper bound for a userspace-supplied TA image (.mdt + segments). */
+#define QSEECOM_MAX_LOAD_IMG	(8 * 1024 * 1024)
 
 struct qcom_qseecom_listener {
 	struct list_head node;
@@ -46,10 +50,17 @@ struct qcom_qseecom_listener {
 	int rsp_status;
 };
 
+struct qcom_qseecom_loaded_app {
+	struct list_head node;
+	u32 app_id;
+};
+
 struct qcom_qseecom_file {
 	/* Protects listener registration state for this file */
 	struct mutex lock;
 	struct qcom_qseecom_listener *listener;
+	/* Apps loaded via IOC_LOAD from this fd; shut down on release */
+	struct list_head loaded_apps;
 };
 
 static struct qcom_tzmem_pool *qseecom_pool;
@@ -149,6 +160,7 @@ static int qseecom_app_open(struct inode *inode, struct file *file)
 		return -ENOMEM;
 
 	mutex_init(&priv->lock);
+	INIT_LIST_HEAD(&priv->loaded_apps);
 	file->private_data = priv;
 	return 0;
 }
@@ -156,11 +168,18 @@ static int qseecom_app_open(struct inode *inode, struct file *file)
 static int qseecom_app_release(struct inode *inode, struct file *file)
 {
 	struct qcom_qseecom_file *priv = file->private_data;
+	struct qcom_qseecom_loaded_app *a, *tmp;
 	struct qcom_qseecom_listener *l;
 	unsigned long flags;
 
 	if (!priv)
 		return 0;
+
+	list_for_each_entry_safe(a, tmp, &priv->loaded_apps, node) {
+		list_del(&a->node);
+		qcom_scm_qseecom_app_shutdown(a->app_id);
+		kfree(a);
+	}
 
 	l = priv->listener;
 	if (l) {
@@ -210,6 +229,51 @@ static long qseecom_ioc_lookup(void __user *argp)
 	if (copy_to_user(argp, &lk, sizeof(lk)))
 		return -EFAULT;
 
+	return 0;
+}
+
+static long qseecom_ioc_load(struct qcom_qseecom_file *priv, void __user *argp)
+{
+	struct qcom_qseecom_load load;
+	struct qcom_qseecom_loaded_app *a;
+	void *img;
+	u32 app_id;
+	int ret;
+
+	if (copy_from_user(&load, argp, sizeof(load)))
+		return -EFAULT;
+	if (load.reserved || !load.img_ptr || !load.img_len ||
+	    load.mdt_len > load.img_len ||
+	    load.img_len > QSEECOM_MAX_LOAD_IMG)
+		return -EINVAL;
+
+	img = kvzalloc(load.img_len, GFP_KERNEL);
+	if (!img)
+		return -ENOMEM;
+	if (copy_from_user(img, u64_to_user_ptr(load.img_ptr), load.img_len)) {
+		kvfree(img);
+		return -EFAULT;
+	}
+
+	ret = qcom_scm_qseecom_app_start(img, load.mdt_len, load.img_len,
+					 &app_id, qseecom_dispatch_listener, NULL);
+	kvfree(img);
+	if (ret)
+		return ret;
+
+	a = kzalloc_obj(*a);
+	if (!a) {
+		qcom_scm_qseecom_app_shutdown(app_id);
+		return -ENOMEM;
+	}
+	a->app_id = app_id;
+	mutex_lock(&priv->lock);
+	list_add_tail(&a->node, &priv->loaded_apps);
+	mutex_unlock(&priv->lock);
+
+	load.app_id = app_id;
+	if (copy_to_user(argp, &load, sizeof(load)))
+		return -EFAULT;
 	return 0;
 }
 
@@ -459,6 +523,8 @@ static long qseecom_app_ioctl(struct file *file, unsigned int cmd,
 		return qseecom_ioc_lookup(argp);
 	case QCOM_QSEECOM_IOC_SEND:
 		return qseecom_ioc_send(argp);
+	case QCOM_QSEECOM_IOC_LOAD:
+		return qseecom_ioc_load(priv, argp);
 	case QCOM_QSEECOM_IOC_REGISTER_LISTENER:
 		return qseecom_ioc_register_listener(priv, argp);
 	case QCOM_QSEECOM_IOC_LISTENER_WAIT:

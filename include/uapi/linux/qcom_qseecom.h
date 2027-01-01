@@ -51,4 +51,20 @@ struct qcom_qseecom_listener_buf {
 #define QCOM_QSEECOM_IOC_LISTENER_REPLY \
 	_IOW(QCOM_QSEECOM_IOC_MAGIC, 5, struct qcom_qseecom_listener_buf)
 
+/*
+ * Load and start a QSEE application from a userspace-supplied image
+ * (.mdt followed by its segments). The application stays loaded until
+ * the file that loaded it is closed.
+ */
+struct qcom_qseecom_load {
+	__u64 img_ptr;
+	__u32 img_len;
+	__u32 mdt_len;
+	__u32 app_id;
+	__u32 reserved;
+};
+
+#define QCOM_QSEECOM_IOC_LOAD \
+	_IOWR(QCOM_QSEECOM_IOC_MAGIC, 6, struct qcom_qseecom_load)
+
 #endif /* _UAPI_LINUX_QCOM_QSEECOM_H */
